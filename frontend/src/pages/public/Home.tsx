@@ -155,9 +155,9 @@ export default function Home() {
           
           <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
             {[
-              { name: "Engineering & Technology", img: "/images/lasustech_admin.jpg" },
-              { name: "Basic Sciences", img: "/images/lasustech_library.jpg" },
-              { name: "Applied Social Sciences", img: "/images/lasustech_campus.jpg" }
+              { name: "Engineering & Technology", img: "https://upload.wikimedia.org/wikipedia/commons/4/49/Department_of_Computer_engineering%2C_Laspotech.jpg" },
+              { name: "Basic Sciences", img: "https://upload.wikimedia.org/wikipedia/commons/b/bc/School_of_technology%2C_Laspotech.jpg" },
+              { name: "Applied Social Sciences", img: "https://upload.wikimedia.org/wikipedia/commons/7/7f/LASPOTECH_LIBRARY_COMPLEX.jpg" }
             ].map((faculty, idx) => (
               <div key={idx} className="group relative rounded-2xl overflow-hidden aspect-[4/3] shadow-lg hover:shadow-2xl transition-all duration-500 border border-border">
                 <img src={faculty.img} alt={faculty.name} className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-700" />
