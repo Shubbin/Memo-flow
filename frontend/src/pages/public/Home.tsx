@@ -5,9 +5,33 @@ import { api } from "@/services/api";
 
 export default function Home() {
   const [latestMemos, setLatestMemos] = useState([]);
+  const [currentSlide, setCurrentSlide] = useState(0);
+
+  const heroSlides = [
+    {
+      url: "https://lasustech.edu.ng/lasustech_gate.jpg",
+      title: "Main Gate - Ikorodu Campus",
+      desc: "Lagos State University of Science and Technology Main Entrance"
+    },
+    {
+      url: "https://lasustech.edu.ng/Engineering_block.jpg",
+      title: "Engineering Block",
+      desc: "State-of-the-art facilities for technical excellence"
+    },
+    {
+      url: "https://lasustech.edu.ng/environmentals_.jpg",
+      title: "Environmental Science",
+      desc: "Advanced learning centers for sustainable development"
+    }
+  ];
 
   useEffect(() => {
     api.getMemos().then(data => setLatestMemos(data.slice(0, 3)));
+    
+    const timer = setInterval(() => {
+      setCurrentSlide((prev) => (prev + 1) % heroSlides.length);
+    }, 5000);
+    return () => clearInterval(timer);
   }, []);
 
   return (
@@ -16,32 +40,54 @@ export default function Home() {
       <section className="relative py-20 lg:py-32 overflow-hidden bg-gradient-to-br from-primary/5 via-background to-secondary/5">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 items-center text-left">
-            <div>
-              <h1 className="text-4xl md:text-6xl font-extrabold tracking-tight text-foreground mb-6">
+            <div className="animate-fade-in-up">
+              <h1 className="text-4xl md:text-6xl font-extrabold tracking-tight text-foreground mb-6 leading-tight">
                 Electronic Memo <span className="text-primary">Management System</span>
               </h1>
-              <p className="text-lg md:text-xl text-muted-foreground mb-10">
-                A centralized platform for LASUSTECH departments to publish official memos and announcements. Stay informed with instant updates.
+              <p className="text-lg md:text-xl text-muted-foreground mb-10 max-w-lg">
+                The official document flow platform for LASUSTECH. Streamlining administrative communication across all colleges and departments.
               </p>
               <div className="flex flex-wrap gap-4">
-                <Link to="/memos" className="px-8 py-3 text-base font-semibold text-primary-foreground bg-primary rounded-xl hover:bg-primary/90 transition-all shadow-lg hover:shadow-primary/20 flex items-center gap-2">
-                  View Memos <ArrowRight className="h-5 w-5" />
+                <Link to="/memos" className="px-8 py-4 text-base font-bold text-primary-foreground bg-primary rounded-2xl hover:bg-primary/90 transition-all shadow-lg hover:shadow-primary/30 flex items-center gap-2 active:scale-95">
+                  Explore Memos <ArrowRight className="h-5 w-5" />
                 </Link>
-                <Link to="/login" className="px-8 py-3 text-base font-semibold text-foreground bg-card border border-border rounded-xl hover:bg-accent transition-all shadow-sm">
+                <Link to="/login" className="px-8 py-4 text-base font-bold text-foreground bg-card border-2 border-border rounded-2xl hover:bg-accent transition-all shadow-sm active:scale-95">
                   Staff Login
                 </Link>
               </div>
             </div>
-            <div className="relative group">
-              <div className="absolute -inset-1 bg-gradient-to-r from-primary to-secondary rounded-2xl blur opacity-25 group-hover:opacity-50 transition duration-1000 group-hover:duration-200"></div>
-              <div className="relative aspect-video rounded-2xl overflow-hidden border border-border shadow-2xl">
-                <img 
-                  src="/images/lasustech_gate.jpg" 
-                  alt="LASUSTECH Entrance" 
-                  className="w-full h-full object-cover transform hover:scale-105 transition-transform duration-700"
-                />
-                <div className="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent flex items-end p-6">
-                  <p className="text-white font-medium text-sm">LASUSTECH Main Gate - Ikorodu Campus</p>
+            
+            <div className="relative group perspective-1000">
+              <div className="absolute -inset-1 bg-gradient-to-r from-primary to-secondary rounded-3xl blur opacity-25 group-hover:opacity-40 transition duration-1000"></div>
+              <div className="relative aspect-[4/3] rounded-3xl overflow-hidden border-4 border-card shadow-2xl">
+                {heroSlides.map((slide, idx) => (
+                  <div 
+                    key={idx}
+                    className={`absolute inset-0 transition-all duration-1000 ease-in-out transform ${idx === currentSlide ? 'opacity-100 scale-100' : 'opacity-0 scale-110'}`}
+                  >
+                    <img 
+                      src={slide.url} 
+                      alt={slide.title} 
+                      className="w-full h-full object-cover"
+                    />
+                    <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent flex items-end p-8">
+                      <div className="translate-y-2 group-hover:translate-y-0 transition-transform duration-500">
+                        <p className="text-white font-bold text-lg mb-1">{slide.title}</p>
+                        <p className="text-white/70 text-sm font-medium">{slide.desc}</p>
+                      </div>
+                    </div>
+                  </div>
+                ))}
+                
+                {/* Navigation Dots */}
+                <div className="absolute bottom-6 right-8 flex gap-2">
+                  {heroSlides.map((_, idx) => (
+                    <button
+                      key={idx}
+                      onClick={() => setCurrentSlide(idx)}
+                      className={`h-1.5 transition-all duration-300 rounded-full ${idx === currentSlide ? 'w-8 bg-white' : 'w-2 bg-white/40 hover:bg-white/60'}`}
+                    />
+                  ))}
                 </div>
               </div>
             </div>
@@ -50,8 +96,8 @@ export default function Home() {
         
         {/* Decorative elements */}
         <div className="absolute top-0 left-0 w-full h-full pointer-events-none overflow-hidden">
-          <div className="absolute top-[-10%] right-[-10%] w-[40%] h-[40%] rounded-full bg-primary/5 blur-3xl"></div>
-          <div className="absolute bottom-[-10%] left-[-10%] w-[40%] h-[40%] rounded-full bg-secondary/5 blur-3xl"></div>
+          <div className="absolute top-[-10%] right-[-10%] w-[40%] h-[40%] rounded-full bg-primary/10 blur-[100px] animate-pulse"></div>
+          <div className="absolute bottom-[-10%] left-[-10%] w-[50%] h-[50%] rounded-full bg-secondary/10 blur-[120px]"></div>
         </div>
       </section>
 

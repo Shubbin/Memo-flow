@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { FileText, Lock, Mail, AlertCircle } from "lucide-react";
+import { FileText, Lock, Mail, AlertCircle, CheckCircle } from "lucide-react";
 import { api } from "@/services/api";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 
@@ -31,16 +31,37 @@ export default function LoginPage() {
   return (
     <div className="min-h-screen flex bg-background">
       {/* Left panel */}
-      <div className="hidden lg:flex lg:w-1/2 bg-primary items-center justify-center p-12">
-        <div className="max-w-md text-primary-foreground">
+      <div className="hidden lg:flex lg:w-1/2 relative overflow-hidden bg-primary items-center justify-center p-12">
+        {/* Background Image with Overlay */}
+        <div className="absolute inset-0 z-0">
+          <img 
+            src="https://i0.wp.com/www.theimpactnewspaper.com/wp-content/uploads/2026/02/IMG-20260212-WA0052-e1770933066384.jpg?fit=1051%2C647&ssl=1" 
+            alt="LASUSTECH West Gate" 
+            className="w-full h-full object-cover opacity-40 mix-blend-overlay scale-110"
+          />
+          <div className="absolute inset-0 bg-gradient-to-br from-primary/95 via-primary/80 to-primary/40"></div>
+        </div>
+
+        <div className="relative z-10 max-w-md text-primary-foreground animate-fade-in">
           <div className="flex items-center gap-3 mb-8">
-            <FileText className="h-10 w-10" />
-            <span className="text-3xl font-bold tracking-tight">MemoFlow</span>
+            <div className="p-2 bg-white/10 backdrop-blur-md rounded-2xl border border-white/20">
+              <FileText className="h-10 w-10 text-white" />
+            </div>
+            <span className="text-4xl font-black tracking-tighter">MEMO<span className="text-white/70">FLOW</span></span>
           </div>
-          <h2 className="text-3xl font-bold mb-4">Streamline Your Memo Management</h2>
-          <p className="text-primary-foreground/70 text-lg leading-relaxed">
-            Create, track, and manage electronic memos across your organization with ease. Built for modern enterprise teams.
+          <h2 className="text-4xl font-bold mb-6 leading-tight">Empowering LASUSTECH's Professional Workflow</h2>
+          <p className="text-primary-foreground/80 text-lg leading-relaxed mb-8">
+            Access the centralized hub for official document management, announcements, and departmental coordination.
           </p>
+          <div className="flex items-center gap-4 text-sm font-medium text-white/60">
+            <span className="flex items-center gap-2">
+              <CheckCircle className="h-4 w-4" /> Secure Admin Access
+            </span>
+            <span className="h-4 w-px bg-white/20"></span>
+            <span className="flex items-center gap-2">
+              <CheckCircle className="h-4 w-4" /> Real-time Sync
+            </span>
+          </div>
         </div>
       </div>
 
