@@ -2,7 +2,7 @@ import { useState, useEffect } from "react";
 import { DataTable } from "@/components/DataTable";
 import { StatusBadge } from "@/components/StatusBadge";
 import { PageHeader } from "@/components/PageHeader";
-import { Plus, Pencil, Trash2, X, User, Check } from "lucide-react";
+import { Plus, Pencil, Trash2, X, User, Check, ImagePlus, Loader2 } from "lucide-react";
 import { api } from "@/services/api";
 
 const PRESET_AVATARS = [
@@ -35,6 +35,7 @@ export default function UsersPage() {
   const [error, setError] = useState("");
   const [isEditing, setIsEditing] = useState(false);
   const [editId, setEditId] = useState<number | null>(null);
+  const [uploading, setUploading] = useState(false);
 
   const loadUsers = async () => {
     try {
@@ -100,6 +101,34 @@ export default function UsersPage() {
     setIsEditing(true);
     setEditId(user.id);
     setShowForm(true);
+  };
+
+  const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    // Optional: Validate file size (e.g., 5MB)
+    if (file.size > 5 * 1024 * 1024) {
+      setError("Image file too large (max 5MB)");
+      return;
+    }
+
+    setUploading(true);
+    setError("");
+
+    try {
+      const formData = new FormData();
+      formData.append('avatar', file);
+      const result = await api.uploadAvatar(formData);
+      // Construct full URL if needed (backend returns /uploads/...)
+      const fullUrl = result.url.startsWith('http') ? result.url : `http://localhost:5000${result.url}`;
+      setForm({ ...form, avatar_url: fullUrl });
+    } catch (err: any) {
+      console.error('Upload failed:', err);
+      setError("Failed to upload image");
+    } finally {
+      setUploading(false);
+    }
   };
 
   const handleDelete = async (id: number) => {
@@ -311,6 +340,23 @@ export default function UsersPage() {
                       <img src={url} className="h-full w-full object-cover" />
                     </button>
                   ))}
+                  
+                  {/* Custom Upload Button */}
+                  <label className={`h-10 w-10 rounded-lg border-2 border-dashed flex items-center justify-center cursor-pointer transition-all ${form.avatar_url && !PRESET_AVATARS.includes(form.avatar_url) ? 'border-primary bg-primary/5' : 'border-muted-foreground/30 hover:border-primary hover:bg-accent'}`}>
+                    <input 
+                      type="file" 
+                      className="hidden" 
+                      accept="image/*" 
+                      onChange={handleFileChange}
+                      disabled={uploading}
+                    />
+                    {uploading ? (
+                      <Loader2 className="h-4 w-4 text-primary animate-spin" />
+                    ) : (
+                      <ImagePlus className={`h-4 w-4 ${form.avatar_url && !PRESET_AVATARS.includes(form.avatar_url) ? 'text-primary' : 'text-muted-foreground'}`} />
+                    )}
+                  </label>
+
                   <button 
                     type="button"
                     onClick={() => setForm({ ...form, avatar_url: "" })}
@@ -319,6 +365,11 @@ export default function UsersPage() {
                     <User className="h-4 w-4 text-muted-foreground" />
                   </button>
                 </div>
+                {form.avatar_url && !PRESET_AVATARS.includes(form.avatar_url) && !uploading && (
+                  <p className="text-[10px] text-primary font-medium mt-1 flex items-center gap-1">
+                    <Check className="h-3 w-3" /> Custom image selected
+                  </p>
+                )}
               </div>
 
               {[

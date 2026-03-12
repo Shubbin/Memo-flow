@@ -76,6 +76,10 @@ export const api = {
   deleteUser: (id) => request(`/users/${id}`, { method: 'DELETE' }),
   updateProfile: (data) => request('/users/profile', { method: 'PUT', body: JSON.stringify(data) }),
   changePassword: (data) => request('/users/change-password', { method: 'PUT', body: JSON.stringify(data) }),
+  uploadAvatar: (formData) => request('/users/upload-avatar', { 
+    method: 'POST', 
+    body: formData 
+  }),
 
   // Departments
   getDepartments: () => request('/departments'),
