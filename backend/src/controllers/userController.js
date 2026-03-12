@@ -3,7 +3,7 @@ import bcrypt from 'bcryptjs';
 
 export const getUsers = async (req, res) => {
   try {
-    let query = 'SELECT id, name, email, role, department, faculty_id, created_at FROM users';
+    let query = 'SELECT id, name, email, role, department, faculty_id, avatar_url, created_at FROM users';
     let params = [];
 
     if (req.user.role === 'HOD') {
@@ -70,10 +70,52 @@ export const createUser = async (req, res) => {
 };
 
 export const updateUser = async (req, res) => {
-  const { name, email, role, department } = req.body;
+  const { name, email, role, department, avatar_url } = req.body;
+  const currentUser = req.user;
+  const targetId = req.params.id;
+
   try {
-    await db.execute('UPDATE users SET name = ?, email = ?, role = ?, department = ? WHERE id = ?',
-      [name, email, role, department, req.params.id]);
+    // 1. Fetch target user to check scoping
+    const [targets] = await db.execute('SELECT * FROM users WHERE id = ?', [targetId]);
+    if (targets.length === 0) return res.status(404).json({ msg: 'User not found' });
+    const targetUser = targets[0];
+
+    // 2. Scoping & Role Checks
+    if (currentUser.role === 'HOD') {
+      if (targetUser.department !== currentUser.department) {
+        return res.status(403).json({ msg: 'HODs can only edit users in their own department' });
+      }
+      if (!['Staff', 'Lecturer'].includes(targetUser.role)) {
+        return res.status(403).json({ msg: 'HODs can only edit Staff or Lecturers' });
+      }
+      // HODs shouldn't change roles to Admin/Dean
+      if (role && !['Staff', 'Lecturer'].includes(role)) {
+        return res.status(403).json({ msg: 'Invalid role assignment' });
+      }
+    } else if (currentUser.role === 'Dean') {
+      if (targetUser.faculty_id !== currentUser.faculty_id) {
+        return res.status(403).json({ msg: 'Deans can only edit users in their own faculty' });
+      }
+      if (!['Staff', 'Lecturer', 'HOD'].includes(targetUser.role)) {
+        return res.status(403).json({ msg: 'Deans cannot edit Administrators' });
+      }
+    } else if (!['Administrator', 'ICT'].includes(currentUser.role)) {
+      return res.status(403).json({ msg: 'Unauthorized' });
+    }
+
+    // 3. Perform update
+    // We allow ICT/Admin to change everything. For others, we might restrict some fields if needed.
+    await db.execute(
+      'UPDATE users SET name = ?, email = ?, role = ?, department = ?, avatar_url = ? WHERE id = ?',
+      [
+        name || targetUser.name, 
+        email || targetUser.email, 
+        role || targetUser.role, 
+        department || targetUser.department, 
+        avatar_url || targetUser.avatar_url,
+        targetId
+      ]
+    );
     res.json({ msg: 'User updated' });
   } catch (err) {
     console.error(err.message);
@@ -92,11 +134,11 @@ export const deleteUser = async (req, res) => {
 };
 
 export const updateProfile = async (req, res) => {
-  const { name, email, department } = req.body;
+  const { name, email, department, avatar_url } = req.body;
   try {
-    await db.execute('UPDATE users SET name = ?, email = ?, department = ? WHERE id = ?',
-      [name, email, department, req.user.id]);
-    const [rows] = await db.execute('SELECT id, name, email, role, department FROM users WHERE id = ?', [req.user.id]);
+    await db.execute('UPDATE users SET name = ?, email = ?, department = ?, avatar_url = ? WHERE id = ?',
+      [name, email, department, avatar_url || null, req.user.id]);
+    const [rows] = await db.execute('SELECT id, name, email, role, department, avatar_url FROM users WHERE id = ?', [req.user.id]);
     res.json(rows[0]);
   } catch (err) {
     console.error(err.message);

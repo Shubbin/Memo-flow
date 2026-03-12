@@ -2,8 +2,17 @@ import { useState, useEffect } from "react";
 import { DataTable } from "@/components/DataTable";
 import { StatusBadge } from "@/components/StatusBadge";
 import { PageHeader } from "@/components/PageHeader";
-import { Plus, Pencil, Trash2, X } from "lucide-react";
+import { Plus, Pencil, Trash2, X, User, Check } from "lucide-react";
 import { api } from "@/services/api";
+
+const PRESET_AVATARS = [
+  "https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?w=100&h=100&fit=crop",
+  "https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=100&h=100&fit=crop",
+  "https://images.unsplash.com/photo-1599566150163-29194dcaad36?w=100&h=100&fit=crop",
+  "https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=100&h=100&fit=crop",
+  "https://images.unsplash.com/photo-1438761681033-6461ffad8d80?w=100&h=100&fit=crop",
+  "https://images.unsplash.com/photo-1527980965255-d3b416303d12?w=100&h=100&fit=crop",
+];
 
 export default function UsersPage() {
   const [users, setUsers] = useState([]);
@@ -19,10 +28,13 @@ export default function UsersPage() {
     password: "", 
     role: "Staff", 
     department: currentUser.role === "HOD" ? currentUser.department : "",
-    faculty_id: currentUser.role === "Dean" ? currentUser.faculty_id : null
+    faculty_id: currentUser.role === "Dean" ? currentUser.faculty_id : null,
+    avatar_url: ""
   });
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
+  const [isEditing, setIsEditing] = useState(false);
+  const [editId, setEditId] = useState<number | null>(null);
 
   const loadUsers = async () => {
     try {
@@ -37,30 +49,57 @@ export default function UsersPage() {
 
   useEffect(() => { loadUsers(); }, []);
 
-  const handleCreate = async (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setSubmitting(true);
     setError("");
     try {
       const payload = { 
         ...form, 
-        // Ensure supervisors can't override these via devtools
         department: currentUser.role === "HOD" ? currentUser.department : form.department,
         faculty_id: currentUser.role === "Dean" ? currentUser.faculty_id : form.faculty_id
       };
-      await api.createUser(payload);
+      
+      if (isEditing && editId) {
+        await api.updateUser(editId, payload);
+      } else {
+        await api.createUser(payload);
+      }
+      
       setShowForm(false);
-      setForm({ 
-        name: "", email: "", password: "", role: "Staff", 
-        department: currentUser.role === "HOD" ? currentUser.department : "",
-        faculty_id: currentUser.role === "Dean" ? currentUser.faculty_id : null
-      });
+      resetForm();
       await loadUsers();
     } catch (err: any) {
       setError(err.message);
     } finally {
       setSubmitting(false);
     }
+  };
+
+  const resetForm = () => {
+    setForm({ 
+      name: "", email: "", password: "", role: "Staff", 
+      department: currentUser.role === "HOD" ? currentUser.department : "",
+      faculty_id: currentUser.role === "Dean" ? currentUser.faculty_id : null,
+      avatar_url: ""
+    });
+    setIsEditing(false);
+    setEditId(null);
+  };
+
+  const handleEdit = (user: any) => {
+    setForm({
+      name: user.name,
+      email: user.email,
+      password: "", // Don't pre-fill password
+      role: user.role,
+      department: user.department || "",
+      faculty_id: user.faculty_id,
+      avatar_url: user.avatar_url || ""
+    });
+    setIsEditing(true);
+    setEditId(user.id);
+    setShowForm(true);
   };
 
   const handleDelete = async (id: number) => {
@@ -126,7 +165,7 @@ export default function UsersPage() {
     <div className="animate-fade-in pb-10">
       <PageHeader title="User Management" description={isSupervisor ? `Manage users in your ${currentUser.role === 'Dean' ? 'Faculty' : 'Department'}` : "Manage system users and access"}>
         <button
-          onClick={() => setShowForm(true)}
+          onClick={() => { resetForm(); setShowForm(true); }}
           className="flex items-center gap-2 px-6 py-2.5 bg-primary text-primary-foreground rounded-xl text-sm font-bold hover:bg-primary/90 transition-all shadow-sm hover:shadow-md"
         >
           <Plus className="h-4 w-4" /> Add User
@@ -159,9 +198,13 @@ export default function UsersPage() {
               </div>
 
               <div className="flex flex-col items-center text-center">
-                <div className="h-16 w-16 rounded-2xl bg-primary/10 flex items-center justify-center text-primary text-xl font-bold mb-4 border border-primary/10 group-hover:scale-105 transition-transform">
-                  {u.name.split(" ").map((n: string) => n[0]).join("")}
-                </div>
+                {u.avatar_url ? (
+                  <img src={u.avatar_url} alt={u.name} className="h-16 w-16 rounded-2xl object-cover mb-4 border border-primary/10 group-hover:scale-105 transition-transform" />
+                ) : (
+                  <div className="h-16 w-16 rounded-2xl bg-primary/10 flex items-center justify-center text-primary text-xl font-bold mb-4 border border-primary/10 group-hover:scale-105 transition-transform">
+                    {u.name.split(" ").map((n: string) => n[0]).join("")}
+                  </div>
+                )}
                 <h3 className="font-bold text-foreground mb-1 group-hover:text-primary transition-colors line-clamp-1">{u.name}</h3>
                 <p className="text-xs text-muted-foreground mb-3 line-clamp-1">{u.email}</p>
                 
@@ -195,9 +238,13 @@ export default function UsersPage() {
             </div>
             <div className="px-8 pb-8">
               <div className="relative -mt-12 mb-6">
-                <div className="h-24 w-24 rounded-3xl bg-card border-4 border-card shadow-xl flex items-center justify-center text-primary text-3xl font-bold">
-                  {selectedUser.name.split(" ").map((n: string) => n[0]).join("")}
-                </div>
+                {selectedUser.avatar_url ? (
+                  <img src={selectedUser.avatar_url} alt={selectedUser.name} className="h-24 w-24 rounded-3xl bg-card border-4 border-card shadow-xl object-cover" />
+                ) : (
+                  <div className="h-24 w-24 rounded-3xl bg-card border-4 border-card shadow-xl flex items-center justify-center text-primary text-3xl font-bold">
+                    {selectedUser.name.split(" ").map((n: string) => n[0]).join("")}
+                  </div>
+                )}
               </div>
 
               <div className="flex justify-between items-start mb-6">
@@ -223,7 +270,7 @@ export default function UsersPage() {
 
               <div className="flex gap-3">
                 <button 
-                  onClick={() => { setSelectedUser(null); /* would open edit */ }} 
+                  onClick={() => { setSelectedUser(null); handleEdit(selectedUser); }} 
                   className="flex-1 py-3 px-4 rounded-xl bg-primary text-primary-foreground font-bold text-sm hover:bg-primary/90 transition-all flex items-center justify-center gap-2"
                 >
                   <Pencil className="h-4 w-4" /> Edit Profile
@@ -245,15 +292,39 @@ export default function UsersPage() {
       {/* Add User Form Modal */}
       {showForm && (
         <div className="fixed inset-0 z-[60] flex items-center justify-center p-4 bg-foreground/40 backdrop-blur-sm animate-in fade-in duration-200">
-          <form onSubmit={handleCreate} className="bg-card rounded-2xl border border-border shadow-2xl p-8 w-full max-w-md space-y-4 animate-in zoom-in-95 duration-200">
-            <h2 className="text-lg font-bold text-foreground">Add New User</h2>
+          <form onSubmit={handleSubmit} className="bg-card rounded-2xl border border-border shadow-2xl p-8 w-full max-w-md space-y-4 animate-in zoom-in-95 duration-200 overflow-y-auto max-h-[90vh]">
+            <h2 className="text-lg font-bold text-foreground">{isEditing ? "Edit User" : "Add New User"}</h2>
             {error && <p className="text-sm text-destructive bg-destructive/10 px-3 py-2 rounded-lg">{error}</p>}
             
             <div className="space-y-3">
+              {/* Avatar Selection */}
+              <div>
+                <label className="block text-xs font-medium text-muted-foreground mb-2">Profile Picture</label>
+                <div className="flex flex-wrap gap-2 mb-3">
+                  {PRESET_AVATARS.map((url) => (
+                    <button 
+                      key={url}
+                      type="button"
+                      onClick={() => setForm({ ...form, avatar_url: url })}
+                      className={`h-10 w-10 rounded-lg border-2 transition-all overflow-hidden ${form.avatar_url === url ? 'border-primary scale-110 shadow-sm' : 'border-transparent hover:border-muted-foreground/30 opacity-70 hover:opacity-100'}`}
+                    >
+                      <img src={url} className="h-full w-full object-cover" />
+                    </button>
+                  ))}
+                  <button 
+                    type="button"
+                    onClick={() => setForm({ ...form, avatar_url: "" })}
+                    className={`h-10 w-10 rounded-lg border-2 flex items-center justify-center bg-accent transition-all ${!form.avatar_url ? 'border-primary' : 'border-transparent'}`}
+                  >
+                    <User className="h-4 w-4 text-muted-foreground" />
+                  </button>
+                </div>
+              </div>
+
               {[
                 { label: "Full Name", key: "name", type: "text", required: true },
                 { label: "Email", key: "email", type: "email", required: true },
-                { label: "Password", key: "password", type: "password", required: true },
+                { label: isEditing ? "New Password (optional)" : "Password", key: "password", type: "password", required: !isEditing },
               ].map(({ label, key, type, required }) => (
                 <div key={key}>
                   <label className="block text-xs font-medium text-muted-foreground mb-1">{label}</label>
@@ -301,9 +372,9 @@ export default function UsersPage() {
             </div>
 
             <div className="flex gap-3 pt-4">
-              <button type="button" onClick={() => setShowForm(false)} className="flex-1 px-4 py-2 rounded-lg border border-input text-sm font-medium text-muted-foreground hover:bg-accent transition-colors">Cancel</button>
+              <button type="button" onClick={() => { setShowForm(false); resetForm(); }} className="flex-1 px-4 py-2 rounded-lg border border-input text-sm font-medium text-muted-foreground hover:bg-accent transition-colors">Cancel</button>
               <button type="submit" disabled={submitting} className="flex-1 px-4 py-2 bg-primary text-primary-foreground rounded-lg text-sm font-semibold hover:bg-primary/90 disabled:opacity-60 transition-colors">
-                {submitting ? "Creating..." : "Create User"}
+                {submitting ? (isEditing ? "Updating..." : "Creating...") : (isEditing ? "Update User" : "Create User")}
               </button>
             </div>
           </form>
